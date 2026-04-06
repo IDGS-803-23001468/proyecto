@@ -1,0 +1,114 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<div class="container-fluid">
+    <h2 class="mb-4 fw-bold text-white">Punto de Venta - Taquería El Inge</h2>
+
+    {% if pedidos_online %}
+    <div class="mb-4 p-3 rounded-4 shadow-sm" style="background:#facc15; color:#111; border: 2px solid #eab308;">
+        <div class="fw-bold mb-3 d-flex align-items-center">
+            <span class="fs-4 me-2">🔔</span> NUEVAS SOLICITUDES DESDE EL MENÚ DIGITAL
+        </div>
+
+        {% for p in pedidos_online %}
+        <div class="d-flex justify-content-between align-items-center mb-2 p-3 bg-dark text-white rounded-3">
+            <div>
+                <span class="badge bg-warning text-dark me-2">ORDEN #{{ p[0] }}</span>
+                <span class="fw-bold">{{ p[1] }}</span>
+            </div>
+            <a href="{{ url_for('pos.aceptar_pedido', id=p[0]) }}" 
+               class="btn btn-success fw-bold px-4 shadow-sm">
+                CONFIRMAR Y MANDAR A COCINA
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="row g-3">
+                {% for p in productos %}
+                <div class="col-md-4">
+                    <div class="product-card p-3 bg-dark border border-secondary rounded-4 text-center">
+                        <h5 class="fw-bold text-white">{{ p.nombre }}</h5>
+                        <div class="price-tag mb-3 text-warning fs-4 fw-bold">${{ p.precio }}</div>
+
+                        <form method="POST" action="{{ url_for('pos.agregar') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="idProducto" value="{{ p.idProducto }}">
+
+                            <div class="input-group mb-2">
+                                <span class="input-group-text bg-secondary border-0 text-white small">Cant.</span>
+                                <input type="number" name="cantidad" value="1" min="1" 
+                                       class="form-control bg-dark text-white border-secondary text-center">
+                            </div>
+
+                            <button type="submit" class="btn btn-warning w-100 fw-bold rounded-pill text-dark">
+                                AGREGAR A LA ORDEN
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="panel-card p-4 bg-dark border border-secondary rounded-4 shadow">
+                <h4 class="fw-bold border-bottom border-secondary pb-2 mb-3 text-white">🛒 Orden Actual</h4>
+
+                {% if carrito %}
+                    <div style="max-height: 450px; overflow-y: auto;">
+                        {# --- SOLUCIÓN PARA EL TOTAL: USAMOS NAMESPACE --- #}
+                        {% set acumulador = namespace(total=0) %}
+
+                        {% for item in carrito %}
+                            {% set subtotal = item.precio * item.cantidad %}
+                            {% set acumulador.total = acumulador.total + subtotal %}
+
+                            <div class="d-flex justify-content-between align-items-center mb-3 p-3 bg-black rounded-3 border border-secondary">
+                                <div style="flex-grow: 1;">
+                                    <span class="fw-bold text-white">{{ item.nombre }}</span><br>
+                                    <small class="text-muted">
+                                        {{ item.cantidad }} x ${{ item.precio }}
+                                    </small>
+                                </div>
+                                <div class="text-end">
+                                    <span class="fw-bold text-warning d-block">${{ subtotal }}</span>
+                                    <a href="{{ url_for('pos.eliminar', index=loop.index0) }}" 
+                                       class="btn btn-sm btn-outline-danger border-0 p-0 mt-1" 
+                                       title="Eliminar">
+                                        <small>✖ Quitar</small>
+                                    </a>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="border-top border-secondary pt-3 mt-3">
+                        <div class="d-flex justify-content-between align-items-center h3 fw-bold text-white mb-4">
+                            <span>TOTAL:</span>
+                            <span class="text-primary">${{ acumulador.total }}</span>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <a href="{{ url_for('pos.confirmar') }}" 
+                               class="btn btn-success py-3 fw-bold shadow-lg text-uppercase fs-5">
+                                COBRAR Y ENVIAR A COCINA 🔥
+                            </a>
+                        </div>
+                    </div>
+
+                {% else %}
+                    <div class="text-center py-5">
+                        <div class="text-muted opacity-25 mb-3" style="font-size: 60px;">📋</div>
+                        <p class="text-muted">No hay productos en la orden.<br>Selecciona algo del menú.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

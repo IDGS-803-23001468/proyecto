@@ -1,0 +1,63 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <h1 class="text-warning fw-bold mb-4">Nuestro Menú Digital</h1>
+        <div class="row g-3">
+            {% for p in productos %}
+            <div class="col-md-4">
+                <div class="product-card">
+                    <div class="rounded-circle bg-warning mx-auto mb-2" style="width:50px; height:50px; display:flex; align-items:center; justify-content:center; font-size:25px;">🌮</div>
+                    <h5 class="fw-bold">{{ p.nombre }}</h5>
+                    <p class="price-tag">${{ p.precio }}</p>
+                    <form method="POST" action="{{ url_for('pedidos.agregar_pedido') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="idProducto" value="{{ p.idProducto }}">
+                        <input type="number" name="cantidad" value="1" min="1" class="form-control bg-dark text-white mb-2 text-center">
+                        <button class="btn btn-outline-warning w-100 fw-bold">Agregar al Carrito</button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="panel-card shadow">
+            <h4 class="fw-bold mb-4 border-bottom pb-2">🛒 Mi Orden</h4>
+            {% set carrito = session.get('carrito_digital', []) %}
+            {% if carrito %}
+                <div class="mb-4" style="max-height: 400px; overflow-y: auto;">
+                    {% set sumatoria = namespace(total=0) %}
+                    {% for item in carrito %}
+                        {% set sub_p = item.precio * item.cantidad %}
+                        {% set sumatoria.total = sumatoria.total + sub_p %}
+                        <div class="d-flex justify-content-between align-items-center mb-2 p-3 bg-dark rounded-3 border border-secondary">
+                            <div>
+                                <span class="fw-bold text-white">{{ item.nombre }}</span><br>
+                                <small class="text-muted">{{ item.cantidad }} x ${{ item.precio }}</small>
+                            </div>
+                            <div class="text-end">
+                                <div class="text-warning fw-bold">${{ sub_p }}</div>
+                                <a href="{{ url_for('pedidos.eliminar_del_carrito', index=loop.index0) }}" class="text-danger small text-decoration-none">✖ Eliminar</a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="border-top pt-3">
+                    <div class="d-flex justify-content-between align-items-center h4 fw-bold text-white mb-4">
+                        <span>TOTAL:</span>
+                        <span class="text-warning">${{ sumatoria.total }}</span>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('pedidos.confirmar_pedido') }}" class="btn btn-warning py-3 fw-bold text-dark shadow">ENVIAR PEDIDO A CAJA 🔔</a>
+                        <a href="{{ url_for('pedidos.limpiar_carrito') }}" class="btn btn-sm btn-link text-muted text-decoration-none text-center">Vaciar carrito</a>
+                    </div>
+                </div>
+            {% else %}
+                <p class="text-muted text-center py-5">Tu carrito está vacío</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
